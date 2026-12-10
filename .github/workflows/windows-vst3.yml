@@ -1,0 +1,54 @@
+name: Windows VST3
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Keep line endings (the dependency patch needs them)
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@v4
+
+      - name: Fetch Dynarmic and JUCE
+        shell: bash
+        run: sh scripts/fetch-deps.sh
+
+      - name: Fetch Boost headers
+        shell: bash
+        run: |
+          curl -fsSL -o boost.tar.xz https://github.com/boostorg/boost/releases/download/boost-1.86.0/boost-1.86.0-b2-nodocs.tar.xz
+          cmake -E tar xf boost.tar.xz boost-1.86.0/boost
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build -A x64 -T ClangCL
+          -DCMAKE_POLICY_DEFAULT_CMP0167=OLD
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          "-DBoost_INCLUDE_DIR=$env:GITHUB_WORKSPACE/boost-1.86.0"
+
+      - name: Build
+        run: cmake --build build --config Release --target hydrasynth_VST3 hydrasynth_Standalone emurun --parallel
+
+      - name: Collect
+        shell: bash
+        run: |
+          mkdir out
+          cp -r build/hydrasynth_artefacts/Release/VST3/hydrasynth.vst3 out/
+          cp build/hydrasynth_artefacts/Release/Standalone/hydrasynth.exe out/
+          cp build/Release/emurun.exe out/
+          cp docs/INSTALL.txt out/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hydrasynth-windows
+          path: out/

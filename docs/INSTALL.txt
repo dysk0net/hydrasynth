@@ -1,0 +1,17 @@
+byte / hydrasynth - Windows 10/11, 64-bit
+
+1. Copy the whole "hydrasynth.vst3" folder to
+   C:\Program Files\Common Files\VST3\
+2. Put Hydrasynth_Desktop_Firmware_2.2.0.dat in Documents\hydrasynth\
+   (or pick it later with SETUP > Choose firmware).
+3. Rescan plug-ins in your DAW and load "hydrasynth" (maker: byte).
+4. Presets: LOAD > choose a bank (A-E), then your .hydra file.
+   A bank takes a minute or two to send, with the synth muted.
+
+Bottom bar:  < >  previous / next patch      patch name  open the browser
+             SAVE the synth's own SAVE button
+             SETUP firmware, latency, status
+Controls:    drag knobs up/down or use the wheel. SHIFT latches on click.
+
+hydrasynth.exe is a standalone version for playing without a DAW.
+emurun.exe is a speed test:  emurun firmware.dat out.wav bank.hydra

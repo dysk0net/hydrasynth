@@ -1,0 +1,10 @@
+build*/
+external/
+# ASM firmware and manuals: user-supplied, never commit
+*.dat
+*.pdf
+*.hydra
+/*.patch
+*.pdf.txt
+__pycache__/
+*.pyc
