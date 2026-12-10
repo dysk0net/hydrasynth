@@ -86,11 +86,13 @@ void initEmulatorThread(const char* name) {
 #elif defined(_WIN32)
     (void)name;
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#if defined(THREAD_POWER_THROTTLING_CURRENT_VERSION)  // not in MinGW's headers
     // Keep Windows from treating the emulator as background work on efficiency cores.
     THREAD_POWER_THROTTLING_STATE throttling{};
     throttling.Version = THREAD_POWER_THROTTLING_CURRENT_VERSION;
     throttling.ControlMask = THREAD_POWER_THROTTLING_EXECUTION_SPEED;
     SetThreadInformation(GetCurrentThread(), ThreadPowerThrottling, &throttling, sizeof throttling);
+#endif
 #else
     (void)name;
 #endif

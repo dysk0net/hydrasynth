@@ -32,8 +32,8 @@ jobs:
         shell: pwsh
         run: >
           cmake -S . -B build -A x64 -T ClangCL
-          -DCMAKE_POLICY_DEFAULT_CMP0167=OLD
-          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          "-DCMAKE_POLICY_DEFAULT_CMP0167=OLD"
+          "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
           "-DBoost_INCLUDE_DIR=$env:GITHUB_WORKSPACE/boost-1.86.0"
 
       - name: Build
