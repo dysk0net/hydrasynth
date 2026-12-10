@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>  // for dynarmic's coprocessor.h
 #include <cstdint>
 #include <deque>
 #include <functional>
