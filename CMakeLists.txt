@@ -25,6 +25,10 @@ set(DYNARMIC_FRONTENDS "A32" CACHE STRING "" FORCE)
 set(DYNARMIC_TESTS OFF CACHE BOOL "" FORCE)
 set(DYNARMIC_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
 set(DYNARMIC_USE_BUNDLED_EXTERNALS ON CACHE BOOL "" FORCE)
+# Dynarmic's public headers include Boost, which it does not pass on to users.
+if (Boost_INCLUDE_DIR)
+    include_directories(SYSTEM ${Boost_INCLUDE_DIR})
+endif()
 add_subdirectory(external/dynarmic EXCLUDE_FROM_ALL)
 
 add_library(hydra_core STATIC
