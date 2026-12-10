@@ -27,7 +27,7 @@ const Button kButtons[] = {
     // Arpeggiator
     {"ON", 26, 30, 385, 412}, {"LATCH", 28, 31, 532, 412}, {"TRIPLET", 46, 32, 680, 412}, {"TAP TEMPO", 48, 29, 827, 412},
     // Knob assignment for cutoff and resonance
-    {"FILTER 1", 79, 26, 802, 546}, {"FILTER 2", 80, 27, 802, 614},
+    {"FILTER 1", 79, 26, 779, 546}, {"FILTER 2", 80, 27, 779, 614},
     // Patch and system
     {"BROWSE", 45, 34, 955, 124, 76}, {"SAVE", 50, 33, 955, 238, 76}, {"SYSTEM", 27, 38, 955, 314, 76},
     {"INIT", 44, 35, 955, 418, 76}, {"RANDOM", 59, 36, 955, 488, 76}, {"SHIFT", 62, 39, 955, 598, 76},
@@ -40,16 +40,16 @@ const Button kButtons[] = {
     {"", 36, 53, 1737, 235, 62, 30}, {"", 37, 54, 1315, 488, 62, 30}, {"", 38, 55, 1455, 488, 62, 30},
     {"", 39, 56, 1597, 488, 62, 30}, {"", 40, 57, 1737, 488, 62, 30},
     // Module buttons
-    {"OSC 1", 11, 0, 125, 770}, {"MUTANT 1", 14, 3, 230, 770, 78}, {"MUTANT 2", 15, 4, 332, 770, 78},
-    {"OSC 2", 12, 1, 125, 838}, {"MUTANT 3", 16, 5, 230, 838, 78}, {"MUTANT 4", 3, 6, 332, 838, 78},
-    {"OSC 3", 13, 2, 125, 908}, {"RING-NOISE", 17, 7, 332, 908, 78},
-    {"MIXER", 0, 8, 437, 838}, {"FILTER 1", 24, 19, 540, 805}, {"FILTER 2", 25, 20, 540, 872},
-    {"AMP", 1, 21, 644, 838}, {"PRE-FX", 2, 22, 746, 838}, {"DELAY", 4, 23, 851, 805},
-    {"REVERB", 5, 24, 851, 872}, {"POST-FX", 6, 25, 953, 838},
-    {"ENV 1", 70, 9, 540, 728}, {"ENV 2", 71, 10, 644, 728}, {"ENV 3", 72, 11, 748, 728},
-    {"ENV 4", 73, 12, 850, 728}, {"ENV 5", 18, 13, 955, 728},
-    {"LFO 1", 66, 14, 540, 948}, {"LFO 2", 67, 15, 644, 948}, {"LFO 3", 68, 16, 748, 948},
-    {"LFO 4", 69, 17, 850, 948}, {"LFO 5", 47, 18, 955, 948},
+    {"OSC 1", 11, 0, 91, 770}, {"MUTANT 1", 14, 3, 196, 770, 78}, {"MUTANT 2", 15, 4, 298, 770, 78},
+    {"OSC 2", 12, 1, 91, 838}, {"MUTANT 3", 16, 5, 196, 838, 78}, {"MUTANT 4", 3, 6, 298, 838, 78},
+    {"OSC 3", 13, 2, 91, 908}, {"RING-NOISE", 17, 7, 298, 908, 78},
+    {"MIXER", 0, 8, 403, 838}, {"FILTER 1", 24, 19, 506, 805}, {"FILTER 2", 25, 20, 506, 872},
+    {"AMP", 1, 21, 610, 838}, {"PRE-FX", 2, 22, 712, 838}, {"DELAY", 4, 23, 817, 805},
+    {"REVERB", 5, 24, 817, 872}, {"POST-FX", 6, 25, 919, 838},
+    {"ENV 1", 70, 9, 506, 728}, {"ENV 2", 71, 10, 610, 728}, {"ENV 3", 72, 11, 714, 728},
+    {"ENV 4", 73, 12, 816, 728}, {"ENV 5", 18, 13, 921, 728},
+    {"LFO 1", 66, 14, 506, 948}, {"LFO 2", 67, 15, 610, 948}, {"LFO 3", 68, 16, 714, 948},
+    {"LFO 4", 69, 17, 816, 948}, {"LFO 5", 47, 18, 921, 948},
 };
 
 // Secondary functions printed in orange under some buttons (used with SHIFT).
@@ -76,14 +76,14 @@ struct Knob {
     float x, y, radius;
 };
 const Knob kKnobs[] = {
-    {Knob::Kind::Volume, "MASTER VOLUME", 0, 175, 405, 38},
+    {Knob::Kind::Volume, "MASTER VOLUME", 0, 145, 405, 38},
     {Knob::Kind::Arp, "MODE", hydra::FrontPanel::kArpMode, 385, 300, 27},
     {Knob::Kind::Arp, "OCTAVE", hydra::FrontPanel::kArpOctave, 532, 300, 27},
     {Knob::Kind::Arp, "DIVISION", hydra::FrontPanel::kArpDivision, 680, 300, 27},
     {Knob::Kind::Arp, "SWING", hydra::FrontPanel::kArpSwing, 827, 300, 27},
-    {Knob::Kind::Analog, "CUTOFF", hydra::FrontPanel::kCutoff, 422, 582, 34},
-    {Knob::Kind::Analog, "RESONANCE", hydra::FrontPanel::kResonance, 547, 582, 34},
-    {Knob::Kind::Analog, "DRIVE / MORPH", hydra::FrontPanel::kDriveMorph, 673, 582, 34},
+    {Knob::Kind::Analog, "CUTOFF", hydra::FrontPanel::kCutoff, 399, 582, 34},
+    {Knob::Kind::Analog, "RESONANCE", hydra::FrontPanel::kResonance, 524, 582, 34},
+    {Knob::Kind::Analog, "DRIVE / MORPH", hydra::FrontPanel::kDriveMorph, 650, 582, 34},
 };
 
 constexpr float kEncoderX[4] = {1315, 1455, 1597, 1737}, kEncoderY[2] = {122, 597}, kEncoderRadius = 23;
