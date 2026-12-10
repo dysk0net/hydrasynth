@@ -66,6 +66,8 @@ public:
     // and selecting one by program change.
     bool readPatches(hydra::Emulator::Patches& out, std::uint64_t& generation) const;
     void selectPatch(int bank, int slot);
+    // MIDI from the editor.
+    void sendControl(std::vector<std::uint8_t> bytes);
     // The emulated front panel (no-ops while no emulator runs).
     void panelInput(const hydra::Emulator::PanelInput& input);
     bool readPanel(hydra::FrontPanel::Lights& out, std::uint64_t& generation) const;

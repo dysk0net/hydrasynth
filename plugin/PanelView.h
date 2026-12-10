@@ -3,6 +3,8 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <random>
+#include <vector>
 #include <memory>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -59,6 +61,10 @@ private:
     void followFooter();
     void repaintCanvas(juce::Rectangle<float> canvas);
     void stepPatch(int direction);
+    void randomize();
+
+    std::mt19937 random_{std::random_device{}()};
+    int variationTicks_ = 0;  // until the pending variation is sent
 
     juce::Image face_;
     std::unique_ptr<hydra::Emulator::Patches> patches_;

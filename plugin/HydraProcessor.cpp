@@ -22,8 +22,9 @@ juce::PropertiesFile::Options settingsOptions() {
 }
 
 // System settings for a fresh instrument: program change reception on, so the
-// host's program changes select patches.
-std::map<std::pair<int, int>, std::int16_t> initialSystemSettings() { return {{{5, 7}, 1}}; }
+// host's program changes select patches, and parameter reception by CC, for the
+// host's automation and the RANDOM button.
+std::map<std::pair<int, int>, std::int16_t> initialSystemSettings() { return {{{5, 1}, 2}, {{5, 7}, 1}}; }
 }  // namespace
 
 HydraProcessor::HydraProcessor()
@@ -320,6 +321,12 @@ void HydraProcessor::selectPatch(int bank, int slot) {
     const std::lock_guard life(lifeMutex_);
     if (emulator_)
         emulator_->selectPatch(bank, slot);
+}
+
+void HydraProcessor::sendControl(std::vector<std::uint8_t> bytes) {
+    const std::lock_guard life(lifeMutex_);
+    if (emulator_)
+        emulator_->queueMidi(std::move(bytes));
 }
 
 void HydraProcessor::panelInput(const hydra::Emulator::PanelInput& input) {

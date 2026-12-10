@@ -85,6 +85,9 @@ add_executable(panelboot tools/panelboot.cpp)
 target_link_libraries(panelboot PRIVATE hydra_core)
 target_compile_options(panelboot PRIVATE ${HYDRA_WARNINGS})
 
+add_executable(randomtest EXCLUDE_FROM_ALL tools/randomtest.cpp)
+target_link_libraries(randomtest PRIVATE hydra_core)
+
 add_executable(emurun tools/emurun.cpp)
 target_link_libraries(emurun PRIVATE hydra_core)
 target_compile_options(emurun PRIVATE ${HYDRA_WARNINGS})

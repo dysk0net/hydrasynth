@@ -9,6 +9,9 @@ byte / hydrasynth - Windows 10/11, 64-bit
    A bank takes a minute or two to send, with the synth muted.
 
 Bottom bar:  < >  previous / next patch      patch name  open the browser
+             RANDOM a random patch from your loaded banks, varied within
+                    safe limits (load a bank first for variety). Not saved
+                    unless you press SAVE.
              SAVE the synth's own SAVE button
              SETUP firmware, latency, status
 Controls:    drag knobs up/down or use the wheel. SHIFT latches on click.

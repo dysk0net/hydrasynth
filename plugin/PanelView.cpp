@@ -7,6 +7,7 @@
 
 #include "HydraProcessor.h"
 #include "Style.h"
+#include "randomizer.h"
 
 namespace {
 using Input = hydra::Emulator::PanelInput;
@@ -26,7 +27,7 @@ const Button kButtons[] = {
     // Arpeggiator
     {"ON", 26, 30, 385, 412}, {"LATCH", 28, 31, 532, 412}, {"TRIPLET", 46, 32, 680, 412}, {"TAP TEMPO", 48, 29, 827, 412},
     // Knob assignment for cutoff and resonance
-    {"FILTER 1", 79, 26, 802, 562}, {"FILTER 2", 80, 27, 802, 630},
+    {"FILTER 1", 79, 26, 802, 546}, {"FILTER 2", 80, 27, 802, 614},
     // Patch and system
     {"BROWSE", 45, 34, 955, 124, 76}, {"SAVE", 50, 33, 955, 238, 76}, {"SYSTEM", 27, 38, 955, 314, 76},
     {"INIT", 44, 35, 955, 418, 76}, {"RANDOM", 59, 36, 955, 488, 76}, {"SHIFT", 62, 39, 955, 598, 76},
@@ -80,9 +81,9 @@ const Knob kKnobs[] = {
     {Knob::Kind::Arp, "OCTAVE", hydra::FrontPanel::kArpOctave, 532, 300, 27},
     {Knob::Kind::Arp, "DIVISION", hydra::FrontPanel::kArpDivision, 680, 300, 27},
     {Knob::Kind::Arp, "SWING", hydra::FrontPanel::kArpSwing, 827, 300, 27},
-    {Knob::Kind::Analog, "CUTOFF", hydra::FrontPanel::kCutoff, 422, 600, 34},
-    {Knob::Kind::Analog, "RESONANCE", hydra::FrontPanel::kResonance, 547, 600, 34},
-    {Knob::Kind::Analog, "DRIVE / MORPH", hydra::FrontPanel::kDriveMorph, 673, 600, 34},
+    {Knob::Kind::Analog, "CUTOFF", hydra::FrontPanel::kCutoff, 422, 582, 34},
+    {Knob::Kind::Analog, "RESONANCE", hydra::FrontPanel::kResonance, 547, 582, 34},
+    {Knob::Kind::Analog, "DRIVE / MORPH", hydra::FrontPanel::kDriveMorph, 673, 582, 34},
 };
 
 constexpr float kEncoderX[4] = {1315, 1455, 1597, 1737}, kEncoderY[2] = {122, 597}, kEncoderRadius = 23;
@@ -120,10 +121,10 @@ const Frame kFrames[] = {
 };
 
 // The bottom bar's buttons.
-enum Footer { kPrevious, kName, kNext, kSave, kLoad, kSetup, kFooterCount };
+enum Footer { kPrevious, kName, kNext, kRandom, kSave, kLoad, kSetup, kFooterCount };
 const juce::Rectangle<float> kFooter[kFooterCount] = {
-    {1150, 1016, 62, 66}, {1224, 1016, 330, 66}, {1566, 1016, 62, 66},
-    {1642, 1016, 90, 66}, {1740, 1016, 90, 66}, {1838, 1016, 96, 66}};
+    {1130, 1016, 50, 66}, {1188, 1016, 300, 66}, {1496, 1016, 50, 66}, {1556, 1016, 118, 66},
+    {1682, 1016, 76, 66}, {1766, 1016, 76, 66}, {1850, 1016, 86, 66}};
 
 // A dotted scale around a knob, over 270 degrees.
 void scale(juce::Graphics& g, juce::Point<float> c, float radius) {
@@ -293,8 +294,26 @@ juce::Point<float> PanelView::toCanvas(juce::Point<float> p) const {
     return {p.x * kCanvasWidth / static_cast<float>(getWidth()), p.y * kCanvasHeight / static_cast<float>(getHeight())};
 }
 
+// A random stored patch (when banks are loaded), then a cautious variation of it
+// once the instrument has had time to load it.
+void PanelView::randomize() {
+    std::vector<int> stored;
+    for (std::size_t i = 0; i < patches_->names.size(); ++i)
+        if (!patches_->names[i].empty())
+            stored.push_back(static_cast<int>(i));
+    if (stored.empty()) {
+        variationTicks_ = 1;  // vary the current sound
+        return;
+    }
+    const int index = stored[std::uniform_int_distribution<std::size_t>(0, stored.size() - 1)(random_)];
+    processor_.selectPatch(index / hydra::Emulator::Patches::kSlots, index % hydra::Emulator::Patches::kSlots);
+    variationTicks_ = 36;  // 0.6 s
+}
+
 void PanelView::followFooter() {
     juce::String text;
+    if (variationTicks_ > 0 && --variationTicks_ == 0)
+        processor_.sendControl(hydra::randomVariation(random_));
     if (++footerTicks_ < 6)
         return;
     footerTicks_ = 0;
@@ -443,7 +462,7 @@ void PanelView::paintFooter(juce::Graphics& g) {
     g.setFont(style::mono(34.0f));
     g.drawText("[byte]", badge, juce::Justification::centred);
 
-    static const char* const kLabels[kFooterCount] = {"<", "", ">", "SAVE", "LOAD", "SETUP"};
+    static const char* const kLabels[kFooterCount] = {"<", "", ">", "RANDOM", "SAVE", "LOAD", "SETUP"};
     for (int i = 0; i < kFooterCount; ++i) {
         const bool held = active_.kind == Target::Kind::Footer && active_.index == i;
         if (i == kName) {
@@ -456,7 +475,9 @@ void PanelView::paintFooter(juce::Graphics& g) {
         }
         style::key(g, kFooter[i], held, 7);
         g.setColour(style::kCream);
-        g.setFont(style::font(22.0f));
+        g.setFont(style::font(i == kRandom || i == kSetup ? 20.0f : 22.0f));
+        if (i == kRandom)
+            g.setColour(style::kOrangeLight);
         g.drawText(kLabels[i], kFooter[i], juce::Justification::centred);
     }
 }
@@ -672,7 +693,9 @@ void PanelView::paintPads(juce::Graphics& g) {
             g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe9e7e2), 0, r.getY(), juce::Colour(0xff97969a), 0, r.getBottom(), false));
             g.fillRoundedRectangle(r, 9);
             const juce::Rectangle<float> cap = r.reduced(held ? 6.0f : 5.0f);
-            g.setColour(ledColour(rgb, juce::Colour(0xff35363a)));
+            // The pads' LED colours, muted to sit with the panel.
+            const juce::Colour lit = ledColour(rgb, juce::Colour(0xff35363a));
+            g.setColour(lit.withMultipliedSaturation(0.42f).withMultipliedBrightness(0.86f));
             g.fillRoundedRectangle(cap, 6);
             g.setColour(held ? kOrange : juce::Colour(0xff2a2b2e));
             g.drawRoundedRectangle(cap, 6, held ? 3.0f : 1.5f);
@@ -806,6 +829,7 @@ void PanelView::mouseDown(const juce::MouseEvent& e) {
         switch (active_.index) {
         case kPrevious: stepPatch(-1); break;
         case kNext: stepPatch(1); break;
+        case kRandom: randomize(); break;
         case kSave: processor_.panelInput({Input::Kind::Button, 50, 1, 0}); break;  // the instrument's SAVE
         default: break;
         }
