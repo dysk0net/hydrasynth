@@ -250,7 +250,8 @@ void PanelView::timerCallback() {
         for (int y = 0; y < hydra::Oled::kHeight; ++y)
             for (int x = 0; x < hydra::Oled::kWidth; ++x) {
                 const std::uint8_t v = pixels[static_cast<std::size_t>(y * hydra::Oled::kWidth + x)];
-                bitmap.setPixelColour(x, y, style::kAmber.withAlpha(v));  // lit pixels in amber
+                // Lit pixels in amber, lifted so thin text stays readable.
+                bitmap.setPixelColour(x, y, style::kAmber.brighter(0.25f).withAlpha(static_cast<std::uint8_t>(std::min(255, v * 9 / 5))));
             }
         mark(kDisplays[d].expanded(8));
     }
