@@ -39,6 +39,7 @@ private:
     static constexpr int kBrowserWidth = 270;
 
     void chooseFirmware();
+    void chooseStartupBank();
     void showSetup();
     void showLoad();
     // Shows or hides the patch browser; the window grows or shrinks by its width.

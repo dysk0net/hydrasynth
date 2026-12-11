@@ -47,6 +47,7 @@ HydraProcessor::HydraProcessor()
 }
 
 HydraProcessor::~HydraProcessor() {
+    stopTimer();
     const std::lock_guard life(lifeMutex_);
     std::unique_ptr<hydra::Emulator> emulator;
     {
@@ -98,9 +99,46 @@ void HydraProcessor::setFirmwareFile(const juce::File& file) {
     restartEmulator(flash.empty() ? pendingFlash_ : std::move(flash));
 }
 
+juce::File HydraProcessor::startupBank() const {
+    auto& self = const_cast<HydraProcessor&>(*this);
+    const juce::String stored = self.settings_.getUserSettings()->getValue("startupBank");
+    if (stored.isNotEmpty() && juce::File(stored).existsAsFile())
+        return juce::File(stored);
+    const juce::File fallback = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory)
+                                    .getChildFile("hydrasynth").getChildFile("Hydrasynth_Single_Bank_SE.hydra");
+    return fallback.existsAsFile() ? fallback : juce::File();
+}
+
+void HydraProcessor::setStartupBank(const juce::File& file) {
+    settings_.getUserSettings()->setValue("startupBank", file.getFullPathName());
+    settings_.saveIfNeeded();
+}
+
+void HydraProcessor::timerCallback() {
+    // Waits for the instrument to run, then sends the startup bank to bank A.
+    if (!startupPending_) {
+        stopTimer();
+        return;
+    }
+    const std::lock_guard life(lifeMutex_);
+    if (!emulator_ || emulator_->state() == hydra::Emulator::State::Failed) {
+        startupPending_ = false;
+        return;
+    }
+    if (emulator_->state() != hydra::Emulator::State::Running || emulator_->uploading())
+        return;
+    startupPending_ = false;
+    stopTimer();
+    if (const juce::File bank = startupBank(); bank != juce::File())
+        loadBank(bank, 0);
+}
+
 void HydraProcessor::restartEmulator(std::vector<hydra::Machine::Config::FlashBlock> flash) {
     const std::lock_guard life(lifeMutex_);
     pendingFlash_ = flash;
+    startupPending_ = flash.empty() && startupBank() != juce::File();
+    if (startupPending_)
+        startTimer(500);
     hydra::Emulator::Config config;
     config.firmwarePath = firmwareFile().getFullPathName().toStdString();
     config.flash = std::move(flash);

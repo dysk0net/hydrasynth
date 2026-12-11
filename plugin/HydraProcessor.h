@@ -16,7 +16,7 @@
 // CCs (sent when the host or the editor changes them), and the 44.1 kHz output
 // is resampled to the host rate. The plugin state holds the parameters and the
 // instrument's flash (settings, banks); the firmware file is a global setting.
-class HydraProcessor : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener {
+class HydraProcessor : public juce::AudioProcessor, private juce::AudioProcessorParameter::Listener, private juce::Timer {
 public:
     HydraProcessor();
     ~HydraProcessor() override;
@@ -56,6 +56,10 @@ public:
     void setLatencyChoice(int choice);
     // Whether the editor shows the patch browser (a global setting).
     bool browserVisible() const;
+    // A bank loaded into bank A whenever a fresh instrument starts (one that has
+    // no saved patches yet). By default Documents/hydrasynth/Hydrasynth_Single_Bank_SE.hydra.
+    juce::File startupBank() const;
+    void setStartupBank(const juce::File& file);
     // Dark or light look (a global setting).
     bool darkTheme() const;
     void setDarkTheme(bool dark);
@@ -78,6 +82,8 @@ public:
 private:
     void parameterValueChanged(int index, float newValue) override;
     void parameterGestureChanged(int, bool) override {}
+    void timerCallback() override;
+    bool startupPending_ = false;
 
     // Starts (or restarts) the emulator with the current firmware and `flash`.
     void restartEmulator(std::vector<hydra::Machine::Config::FlashBlock> flash);

@@ -111,6 +111,7 @@ void HydraEditor::showSetup() {
     menu.setLookAndFeel(&lookAndFeel_);
     menu.addItem(1, "Choose firmware (.dat)...");
     menu.addSubMenu("Latency (raise if it crackles)", latency);
+    menu.addItem(5, "Startup bank (loads into A)...");
     menu.addItem(2, "Patch browser", true, browser_.isVisible());
     menu.addItem(4, "Dark theme", true, style::dark);
     menu.addSeparator();
@@ -122,6 +123,8 @@ void HydraEditor::showSetup() {
             safe->chooseFirmware();
         else if (result == 2)
             safe->showBrowser(!safe->browser_.isVisible(), true);
+        else if (result == 5)
+            safe->chooseStartupBank();
         else if (result == 4) {
             safe->processor_.setDarkTheme(!style::dark);
             style::setDark(!style::dark);
@@ -131,6 +134,16 @@ void HydraEditor::showSetup() {
         } else if (result >= 10)
             safe->processor_.setLatencyChoice(result - 10);
     });
+}
+
+void HydraEditor::chooseStartupBank() {
+    chooser_ = std::make_unique<juce::FileChooser>("Bank to load into A at startup (.hydra)", processor_.startupBank(), "*.hydra;*.patch");
+    chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this](const juce::FileChooser& chooser) {
+                              const juce::File file = chooser.getResult();
+                              if (file.existsAsFile())
+                                  processor_.setStartupBank(file);
+                          });
 }
 
 void HydraEditor::chooseFirmware() {
