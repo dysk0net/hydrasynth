@@ -40,8 +40,8 @@ PatchBrowser::PatchBrowser(HydraProcessor& processor) : processor_(processor) {
 PatchBrowser::~PatchBrowser() = default;
 
 void PatchBrowser::paint(juce::Graphics& g) {
-    g.fillAll(style::kFaceBottom);
-    g.setColour(style::kDark);
+    g.fillAll(style::kBrowserBack);
+    g.setColour(style::dark ? juce::Colour(0xff17181a) : style::kDark);
     g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(4), 10);
 }
 

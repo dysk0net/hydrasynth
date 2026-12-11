@@ -56,6 +56,9 @@ public:
     void setLatencyChoice(int choice);
     // Whether the editor shows the patch browser (a global setting).
     bool browserVisible() const;
+    // Dark or light look (a global setting).
+    bool darkTheme() const;
+    void setDarkTheme(bool dark);
     void setBrowserVisible(bool visible);
     juce::AudioParameterFloat& outputGain() { return *outputGain_; }
     // Sends the patches of a .hydra bank (or a single .patch) to a bank (0 = A

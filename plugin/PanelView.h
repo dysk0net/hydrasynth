@@ -70,6 +70,10 @@ private:
     int variationTicks_ = 0;  // until the pending variation is sent
 
     juce::Image face_;
+public:
+    // Rebuilds the face after a theme change.
+    void refreshTheme();
+private:
     std::unique_ptr<hydra::Emulator::Patches> patches_;
     std::uint64_t patchesGeneration_ = 0;
     juce::String footerText_{"starting..."};

@@ -5,9 +5,37 @@
 // The look: a warm brushed-metal face, dark knobs with dotted scales and orange
 // value arcs, and a charcoal side panel.
 namespace style {
-inline const juce::Colour kFaceTop(0xffdedacf), kFaceBottom(0xffcdc7b9), kEdge(0xff6f6a5e), kFrame(0xff8e8a80), kInk(0xff292a2d),
-    kInkSoft(0xff55534d), kOrange(0xffc8501e), kOrangeLight(0xffe77a35), kDark(0xff2f3234), kDarker(0xff141517),
+inline const juce::Colour kOrange(0xffc8501e), kOrangeLight(0xffe77a35), kDark(0xff2f3234), kDarker(0xff141517),
     kCream(0xffe9e5da), kAmber(0xffe8a23c);
+
+// The surfaces and inks that change with the theme (light: warm brushed metal;
+// dark: charcoal metal). Set once with setDark(), before the panel is drawn.
+inline juce::Colour kFaceTop, kFaceBottom, kEdge, kFrame, kFrameLight, kInk, kInkSoft, kScale, kLine, kRingOff, kSkirtTop, kSkirtBottom,
+    kKnurl, kBezelTop, kBezelBottom, kPadOff, kPadRim, kBadge, kKnobRim, kBrowserBack;
+inline bool dark = false;
+inline void setDark(bool on) {
+    dark = on;
+    if (on) {
+        kFaceTop = juce::Colour(0xff303236); kFaceBottom = juce::Colour(0xff222427); kEdge = juce::Colour(0xff0d0e0f);
+        kFrame = juce::Colour(0xff55585e); kFrameLight = juce::Colours::black.withAlpha(0.45f);
+        kInk = juce::Colour(0xffddd9ce); kInkSoft = juce::Colour(0xff9b988e); kScale = juce::Colour(0xff8f8c82);
+        kLine = juce::Colour(0xff6f6d64); kRingOff = juce::Colour(0xff4c4a45);
+        kSkirtTop = juce::Colour(0xff777a80); kSkirtBottom = juce::Colour(0xff2b2d30); kKnurl = juce::Colour(0x77000000);
+        kBezelTop = juce::Colour(0xff55585d); kBezelBottom = juce::Colour(0xff2a2b2e); kPadOff = juce::Colour(0xff1f2022);
+        kPadRim = juce::Colour(0xff0b0b0c); kBadge = juce::Colour(0xff121315); kKnobRim = juce::Colour(0xff5d6066);
+        kBrowserBack = juce::Colour(0xff222427);
+    } else {
+        kFaceTop = juce::Colour(0xffdedacf); kFaceBottom = juce::Colour(0xffcdc7b9); kEdge = juce::Colour(0xff6f6a5e);
+        kFrame = juce::Colour(0xff8e8a80); kFrameLight = juce::Colours::white.withAlpha(0.55f);
+        kInk = juce::Colour(0xff292a2d); kInkSoft = juce::Colour(0xff55534d); kScale = juce::Colour(0xff3c3b37);
+        kLine = juce::Colour(0xff4d4c47); kRingOff = juce::Colour(0xff5d5a52);
+        kSkirtTop = juce::Colour(0xfff1efea); kSkirtBottom = juce::Colour(0xff8d8d91); kKnurl = juce::Colour(0x66303033);
+        kBezelTop = juce::Colour(0xffe9e7e2); kBezelBottom = juce::Colour(0xff97969a); kPadOff = juce::Colour(0xff35363a);
+        kPadRim = juce::Colour(0xff2a2b2e); kBadge = juce::Colour(0xff26272b); kKnobRim = juce::Colour(0xff111214);
+        kBrowserBack = juce::Colour(0xffcdc7b9);
+    }
+}
+inline const bool kInitialised = (setDark(false), true);
 
 inline juce::Font font(float height, bool bold = true) {
     return juce::Font(juce::FontOptions(height, bold ? juce::Font::bold : juce::Font::plain));

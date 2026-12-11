@@ -128,7 +128,7 @@ const juce::Rectangle<float> kFooter[kFooterCount] = {
 
 // A dotted scale around a knob, over 270 degrees.
 void scale(juce::Graphics& g, juce::Point<float> c, float radius) {
-    g.setColour(juce::Colour(0xff3c3b37));
+    g.setColour(style::kScale);
     for (int i = 0; i <= 20; ++i) {
         const float angle = juce::MathConstants<float>::pi * (-0.75f + 1.5f * static_cast<float>(i) / 20.0f);
         const float size = i % 5 == 0 ? 5.0f : 3.0f;
@@ -144,7 +144,7 @@ void knobBody(juce::Graphics& g, juce::Point<float> c, float radius) {
     g.setGradientFill(juce::ColourGradient(juce::Colour(0xff4a4b50), c.x - radius * 0.5f, c.y - radius,
                                            juce::Colour(0xff17181a), c.x + radius * 0.3f, c.y + radius, false));
     g.fillEllipse(r);
-    g.setColour(juce::Colour(0xff111214));
+    g.setColour(style::kKnobRim);
     g.drawEllipse(r, 1.5f);
     g.setGradientFill(juce::ColourGradient(juce::Colour(0xff1b1c1f), c.x, c.y - radius * 0.7f,
                                            juce::Colour(0xff303136), c.x, c.y + radius * 0.7f, false));
@@ -378,10 +378,15 @@ void PanelView::paint(juce::Graphics& g) {
     paintValueBubble(g);
 }
 
+void PanelView::refreshTheme() {
+    face_ = makeFace(static_cast<int>(kCanvasWidth), static_cast<int>(kCanvasHeight));
+    repaint();
+}
+
 void PanelView::paintFrames(juce::Graphics& g) {
     for (const Frame& f : kFrames) {
         const juce::Rectangle<float> r(f.x, f.y, f.w, f.h);
-        g.setColour(juce::Colours::white.withAlpha(0.55f));
+        g.setColour(style::kFrameLight);
         g.drawRoundedRectangle(r.translated(0, 2), 16, 2);
         g.setColour(style::kFrame);
         g.drawRoundedRectangle(r, 16, 2);
@@ -398,7 +403,7 @@ void PanelView::paintDisplays(juce::Graphics& g) {
         const juce::Rectangle<float> r = kDisplays[d];
         g.setColour(style::kDarker);
         g.fillRoundedRectangle(r.expanded(6), 6);
-        g.setColour(juce::Colour(0xff55534d));
+        g.setColour(style::dark ? juce::Colour(0xff6a6d73) : juce::Colour(0xff55534d));
         g.drawRoundedRectangle(r.expanded(6), 6, 1.5f);
         g.setOpacity(1.0f);
         g.drawImage(displays_[static_cast<std::size_t>(d)], r, juce::RectanglePlacement::stretchToFit);
@@ -462,8 +467,12 @@ void PanelView::paintFooter(juce::Graphics& g) {
     g.drawText("FIRMWARE 2.2.0", juce::Rectangle<float>(694, 1050, 220, 24), juce::Justification::centredLeft);
 
     const juce::Rectangle<float> badge(926, 1017, 190, 64);
-    g.setColour(juce::Colour(0xff26272b));
+    g.setColour(style::kBadge);
     g.fillRoundedRectangle(badge, 9);
+    if (style::dark) {
+        g.setColour(juce::Colour(0xff55585e));
+        g.drawRoundedRectangle(badge, 9, 1.5f);
+    }
     g.setColour(style::kCream);
     g.setFont(style::mono(34.0f));
     g.drawText("[byte]", badge, juce::Justification::centred);
@@ -534,7 +543,7 @@ void PanelView::paintModuleLines(juce::Graphics& g) {
         g.drawLine(box(id).getX() - 45, y, box(id == kEnv1 ? kEnv5 : kLfo5).getRight() + 35, y, 4.0f);
     }
 
-    g.setColour(juce::Colour(0xff4d4c47));
+    g.setColour(style::kLine);
     // Oscillators to mutants, and on to the mixer bus.
     for (const auto& [a, b] : {std::pair{kOsc1, kMut1}, {kMut1, kMut2}, {kOsc2, kMut3}, {kMut3, kMut4}, {kOsc3, kRing}})
         line(box(a).getRight(), box(a).getCentreY(), box(b).getX(), box(a).getCentreY());
@@ -657,7 +666,7 @@ void PanelView::paintEncoders(juce::Graphics& g) {
             const float angle = juce::MathConstants<float>::pi * (-0.75f + 1.5f * static_cast<float>(l) / 14.0f);
             const bool lit = lights_->rings[static_cast<std::size_t>(e)][static_cast<std::size_t>(l)];
             const juce::Point<float> at = c.getPointOnCircumference(kEncoderRadius + 10, angle);
-            g.setColour(lit ? kOrange : juce::Colour(0xff5d5a52));
+            g.setColour(lit ? kOrange : style::kRingOff);
             const float size = lit ? 6.5f : 3.5f;
             g.fillEllipse(juce::Rectangle<float>(size, size).withCentre(at));
         }
@@ -665,7 +674,7 @@ void PanelView::paintEncoders(juce::Graphics& g) {
     // The patch knob: a silver knurled skirt inside the patch's coloured light.
     const juce::Point<float> c(kDataX, kDataY);
     const juce::Rectangle<float> ring = juce::Rectangle<float>(2 * (kDataRadius + 9), 2 * (kDataRadius + 9)).withCentre(c);
-    const juce::Colour colour = ledColour(lights_->patchRing, juce::Colour(0xff8e8a80));
+    const juce::Colour colour = ledColour(lights_->patchRing, style::kFrame);
     if (lights_->patchRing != 0) {  // a soft glow outside the ring
         g.setColour(colour.withAlpha(0.3f));
         g.drawEllipse(ring.expanded(5), 7.0f);
@@ -673,9 +682,9 @@ void PanelView::paintEncoders(juce::Graphics& g) {
     g.setColour(colour);
     g.drawEllipse(ring, 6.0f);
     const auto skirt = juce::Rectangle<float>(2 * kDataRadius, 2 * kDataRadius).withCentre(c);
-    g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff1efea), c.x - 50, c.y - 60, juce::Colour(0xff8d8d91), c.x + 40, c.y + 70, false));
+    g.setGradientFill(juce::ColourGradient(style::kSkirtTop, c.x - 50, c.y - 60, style::kSkirtBottom, c.x + 40, c.y + 70, false));
     g.fillEllipse(skirt);
-    g.setColour(juce::Colour(0x66303033));
+    g.setColour(style::kKnurl);
     for (int i = 0; i < 90; ++i) {
         const float angle = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 90.0f;
         g.drawLine(juce::Line<float>(c.getPointOnCircumference(kDataRadius - 13, angle), c.getPointOnCircumference(kDataRadius - 2, angle)), 1.5f);
@@ -696,14 +705,14 @@ void PanelView::paintPads(juce::Graphics& g) {
             // A silver bezel around the rubber pad.
             g.setColour(juce::Colours::black.withAlpha(0.22f));
             g.fillRoundedRectangle(r.translated(0, 4), 9);
-            g.setGradientFill(juce::ColourGradient(juce::Colour(0xffe9e7e2), 0, r.getY(), juce::Colour(0xff97969a), 0, r.getBottom(), false));
+            g.setGradientFill(juce::ColourGradient(style::kBezelTop, 0, r.getY(), style::kBezelBottom, 0, r.getBottom(), false));
             g.fillRoundedRectangle(r, 9);
             const juce::Rectangle<float> cap = r.reduced(held ? 6.0f : 5.0f);
             // The pads' LED colours, muted to sit with the panel.
-            const juce::Colour lit = ledColour(rgb, juce::Colour(0xff35363a));
+            const juce::Colour lit = ledColour(rgb, style::kPadOff);
             g.setColour(lit.withMultipliedSaturation(0.42f).withMultipliedBrightness(0.86f));
             g.fillRoundedRectangle(cap, 6);
-            g.setColour(held ? kOrange : juce::Colour(0xff2a2b2e));
+            g.setColour(held ? kOrange : style::kPadRim);
             g.drawRoundedRectangle(cap, 6, held ? 3.0f : 1.5f);
             const char* legend = kPadLegends[row][column];
             if (*legend) {

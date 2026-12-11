@@ -4,6 +4,7 @@
 #include <cstdlib>
 
 #include "HydraEditor.h"
+#include "Style.h"
 
 namespace {
 constexpr int kStateVersion = 1;
@@ -30,6 +31,7 @@ std::map<std::pair<int, int>, std::int16_t> initialSystemSettings() { return {{{
 HydraProcessor::HydraProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)) {
     settings_.setStorageParameters(settingsOptions());
+    style::setDark(darkTheme());
     for (std::size_t i = 0; i < ccmap::kEntries.size(); ++i) {
         const auto& entry = ccmap::kEntries[i];
         auto* parameter = new juce::AudioParameterInt(juce::ParameterID{"cc" + juce::String(entry.cc), 1},
@@ -141,6 +143,17 @@ int HydraProcessor::latencyChoice() const {
         return juce::jlimit(0, static_cast<int>(kLatencyFrames.size()) - 1, std::atoi(forced));
     auto& self = const_cast<HydraProcessor&>(*this);
     return juce::jlimit(0, static_cast<int>(kLatencyFrames.size()) - 1, self.settings_.getUserSettings()->getIntValue("latency", 1));
+}
+
+bool HydraProcessor::darkTheme() const {
+    auto& self = const_cast<HydraProcessor&>(*this);
+    return self.settings_.getUserSettings()->getBoolValue("darkTheme", false);
+}
+
+void HydraProcessor::setDarkTheme(bool dark) {
+    const std::lock_guard life(lifeMutex_);
+    settings_.getUserSettings()->setValue("darkTheme", dark);
+    settings_.saveIfNeeded();
 }
 
 bool HydraProcessor::browserVisible() const {

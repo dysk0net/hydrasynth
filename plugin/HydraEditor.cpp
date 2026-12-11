@@ -112,6 +112,7 @@ void HydraEditor::showSetup() {
     menu.addItem(1, "Choose firmware (.dat)...");
     menu.addSubMenu("Latency (raise if it crackles)", latency);
     menu.addItem(2, "Patch browser", true, browser_.isVisible());
+    menu.addItem(4, "Dark theme", true, style::dark);
     menu.addSeparator();
     menu.addItem(3, processor_.statusText(), false);
     menu.showMenuAsync(juce::PopupMenu::Options().withParentComponent(this), [safe = juce::Component::SafePointer(this)](int result) {
@@ -121,7 +122,13 @@ void HydraEditor::showSetup() {
             safe->chooseFirmware();
         else if (result == 2)
             safe->showBrowser(!safe->browser_.isVisible(), true);
-        else if (result >= 10)
+        else if (result == 4) {
+            safe->processor_.setDarkTheme(!style::dark);
+            style::setDark(!style::dark);
+            safe->panel_.refreshTheme();
+            safe->browser_.repaint();
+            safe->repaint();
+        } else if (result >= 10)
             safe->processor_.setLatencyChoice(result - 10);
     });
 }
