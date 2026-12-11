@@ -59,19 +59,35 @@ bool HydraProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
 
 juce::File HydraProcessor::firmwareFile() const {
     auto& self = const_cast<HydraProcessor&>(*this);
-    const juce::String stored = self.settings_.getUserSettings()->getValue("firmware");
-    if (stored.isNotEmpty())
-        return juce::File(stored);
+    // The remembered path (global setting, then the one saved in the project),
+    // as long as the file is still there.
+    for (const juce::String& path : {self.settings_.getUserSettings()->getValue("firmware"), rememberedFirmware_})
+        if (path.isNotEmpty() && juce::File(path).existsAsFile())
+            return juce::File(path);
     if (const char* fromEnvironment = std::getenv("HYDRA_FIRMWARE"))
         return juce::File(juce::String(fromEnvironment));
-    // Else the first .dat in Documents/hydrasynth.
-    const juce::File folder = juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("hydrasynth");
-    const auto found = folder.findChildFiles(juce::File::findFiles, false, "*.dat");
-    return found.isEmpty() ? juce::File() : found.getFirst();
+    // Else the first .dat in the usual places.
+    using Location = juce::File::SpecialLocationType;
+    const juce::File folders[] = {
+        juce::File::getSpecialLocation(Location::userDocumentsDirectory).getChildFile("hydrasynth"),
+        juce::File::getSpecialLocation(Location::userApplicationDataDirectory).getChildFile("byte").getChildFile("hydrasynth"),
+        juce::File::getSpecialLocation(Location::userDocumentsDirectory),
+        juce::File::getSpecialLocation(Location::userDesktopDirectory),
+        juce::File::getSpecialLocation(Location::userHomeDirectory).getChildFile("Downloads"),
+        juce::File::getSpecialLocation(Location::currentApplicationFile).getParentDirectory(),
+    };
+    for (const juce::File& folder : folders) {
+        const auto found = folder.findChildFiles(juce::File::findFiles, false, "*.dat");
+        for (const juce::File& file : found)
+            if (file.getSize() > 1000000 || folder == folders[0])
+                return file;
+    }
+    return {};
 }
 
 void HydraProcessor::setFirmwareFile(const juce::File& file) {
     const std::lock_guard life(lifeMutex_);
+    rememberedFirmware_ = file.getFullPathName();
     settings_.getUserSettings()->setValue("firmware", file.getFullPathName());
     settings_.saveIfNeeded();
     std::vector<hydra::Machine::Config::FlashBlock> flash;
@@ -221,6 +237,7 @@ void HydraProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setProperty("outputGainDb", outputGain_->get(), nullptr);
 
     const std::lock_guard life(lifeMutex_);
+    state.setProperty("firmware", rememberedFirmware_, nullptr);
     std::vector<hydra::Machine::Config::FlashBlock> flash;
     if (emulator_ && emulator_->state() == hydra::Emulator::State::Running)
         flash = emulator_->captureFlash();
@@ -259,6 +276,7 @@ void HydraProcessor::setStateInformation(const void* data, int sizeInBytes) {
     if (const juce::var gain = state.getProperty("outputGainDb"); !gain.isVoid())
         *outputGain_ = static_cast<float>(gain);
     restoringState_ = false;
+    rememberedFirmware_ = state.getProperty("firmware").toString();
 
     std::vector<hydra::Machine::Config::FlashBlock> flash;
     for (const auto& child : state) {

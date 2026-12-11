@@ -99,6 +99,7 @@ private:
     std::unique_ptr<hydra::Emulator> emulator_;
     std::vector<hydra::Machine::Config::FlashBlock> pendingFlash_;
     bool started_ = false;
+    juce::String rememberedFirmware_;  // also saved in the project
 
     // Resampling from 44.1 kHz to the host rate.
     double ratio_ = 1.0;  // emulator samples per host sample
