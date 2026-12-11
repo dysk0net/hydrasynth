@@ -11,7 +11,7 @@
 
 namespace {
 using Input = hydra::Emulator::PanelInput;
-constexpr int kShiftButton = 62;
+constexpr int kShiftButton = 62, kSaveButton = 50;
 // A button pressed together with SHIFT goes down this much after SHIFT, and
 // SHIFT is let go this much after the button: the firmware scans the buttons
 // every 5 ms and must see SHIFT held when the other button arrives.
@@ -205,7 +205,12 @@ PanelView::PanelView(HydraProcessor& processor)
     startTimerHz(60);
 }
 
-PanelView::~PanelView() = default;
+PanelView::~PanelView() {
+    // The instrument outlives the window: leave no button stuck down.
+    releaseHeld(0);
+    if (shiftLatched_ || shiftForGesture_ || shiftKeyHeld_)
+        releaseShift(0);
+}
 
 void PanelView::followShiftKey() {
     const bool down = isMouseOver(true) && juce::ModifierKeys::getCurrentModifiersRealtime().isShiftDown();
@@ -404,7 +409,7 @@ void PanelView::paintButtons(juce::Graphics& g) {
     for (const Button& b : kButtons) {
         const juce::Rectangle<float> r = buttonBounds(b);
         const bool held = (active_.kind == Target::Kind::Button && &kButtons[active_.index] == &b) ||
-                          (b.id == kShiftButton && (shiftLatched_ || shiftForGesture_ || shiftKeyHeld_));
+                          (b.id == kShiftButton && (shiftLatched_ || shiftForGesture_ || shiftKeyHeld_)) || b.id == heldButton_;
         style::key(g, r, held);
         const float level = b.led >= 0 ? lights_->buttons[static_cast<std::size_t>(b.led)] : 0.0f;
         const juce::Rectangle<float> lamp = r.reduced(7, 4).removeFromBottom(4);
@@ -800,6 +805,20 @@ void PanelView::mouseDown(const juce::MouseEvent& e) {
             shiftLatched_ = !shiftLatched_;
             break;
         }
+        if (id == heldButton_) {  // a second click lets it go
+            releaseHeld(0);
+            active_ = {};
+            break;
+        }
+        if (e.mods.isPopupMenu()) {  // right-click: hold it down
+            releaseHeld(0);
+            processor_.panelInput({Input::Kind::Button, id, 1, 0, 0});
+            heldButton_ = id;
+            // Copying a module is SAVE held while pressing source, then destination.
+            heldPresses_ = id == kSaveButton ? 2 : 1;
+            active_ = {};
+            break;
+        }
         int delay = 0;
         if (shiftKeyHeld_) {
             delay = kShiftLeadMs;  // SHIFT is down already; keep the order safe
@@ -889,6 +908,8 @@ void PanelView::mouseUp(const juce::MouseEvent&) {
             break;  // latched or released by the click itself
         const int delay = shiftForGesture_ || shiftKeyHeld_ ? kShiftLeadMs : 0;
         processor_.panelInput({Input::Kind::Button, id, 0, 0, delay});
+        if (heldButton_ >= 0 && --heldPresses_ <= 0)
+            releaseHeld(delay + kShiftTrailMs);
         if (shiftLatched_ || shiftForGesture_) {
             releaseShift(delay + kShiftTrailMs);
             shiftLatched_ = shiftForGesture_ = false;
@@ -907,6 +928,13 @@ void PanelView::mouseUp(const juce::MouseEvent&) {
     }
     active_ = {};
     repaint();
+}
+
+void PanelView::releaseHeld(int delayMs) {
+    if (heldButton_ < 0)
+        return;
+    processor_.panelInput({Input::Kind::Button, heldButton_, 0, 0, delayMs});
+    heldButton_ = -1;
 }
 
 void PanelView::pressShift() { processor_.panelInput({Input::Kind::Button, kShiftButton, 1, 0, 0}); }

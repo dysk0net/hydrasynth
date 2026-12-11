@@ -15,6 +15,8 @@ Bottom bar:  < >  previous / next patch      patch name  open the browser
              SAVE the synth's own SAVE button
              SETUP firmware, latency, status
 Controls:    drag knobs up/down or use the wheel. SHIFT latches on click.
+             Right-click a button to hold it, then click another
+             (e.g. right-click ENV 1, click FILTER 1 to add a mod route).
 
 hydrasynth.exe is a standalone version for playing without a DAW.
 emurun.exe is a speed test:  emurun firmware.dat out.wav bank.hydra

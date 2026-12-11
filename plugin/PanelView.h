@@ -51,6 +51,9 @@ private:
     // holds it (polled, as plugin windows often get no key events).
     void pressShift();
     void releaseShift(int delayMs);
+    // A right-clicked button stays down for the next button press (SAVE: two),
+    // standing in for the hardware's hold-one-press-another.
+    void releaseHeld(int delayMs);
     void setKnob(int knob, float value);
 
     void paintDisplays(juce::Graphics& g);
@@ -89,6 +92,7 @@ private:
     bool shiftLatched_ = false, shiftForGesture_ = false;
     bool shiftKeyHeld_ = false;  // the computer's Shift key, held while the mouse is over the panel
     void followShiftKey();
+    int heldButton_ = -1, heldPresses_ = 0;
     std::array<float, hydra::FrontPanel::kKnobs> knobValues_{0.5f, 0.5f, 0.5f};  // cutoff, resonance, drive/morph
     std::array<int, hydra::FrontPanel::kArpSwitches> arpPositions_{};
 };
