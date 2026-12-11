@@ -102,8 +102,8 @@ juce::Rectangle<float> padBounds(int row, int column) {
 juce::Rectangle<float> buttonBounds(const Button& b) { return {b.x - b.w / 2, b.y - b.h / 2, b.w, b.h}; }
 juce::Point<float> encoderCentre(int e) { return {kEncoderX[e & 3], kEncoderY[e >> 2]}; }
 
-using style::kInk;
-using style::kOrange;
+
+
 
 // The section frames, around the hardware's groups of controls.
 struct Frame {
@@ -157,11 +157,11 @@ void pointer(juce::Graphics& g, juce::Point<float> c, float radius, float value)
     const float angle = juce::MathConstants<float>::pi * (-0.75f + 1.5f * value);
     juce::Path arc;
     arc.addCentredArc(c.x, c.y, radius + 7, radius + 7, 0, start, angle, true);
-    g.setColour(kOrange.withAlpha(0.85f));
+    g.setColour(style::kOrange.withAlpha(0.85f));
     g.strokePath(arc, juce::PathStrokeType(3.0f));
     g.setColour(juce::Colour(0xfff4f1e8));
     g.drawLine(juce::Line<float>(c.getPointOnCircumference(radius * 0.3f, angle), c.getPointOnCircumference(radius * 0.78f, angle)), 4.0f);
-    g.setColour(kOrange);
+    g.setColour(style::kOrange);
     g.fillEllipse(juce::Rectangle<float>(8, 8).withCentre(c.getPointOnCircumference(radius - 3, angle)));
 }
 
@@ -390,7 +390,7 @@ void PanelView::paintFrames(juce::Graphics& g) {
         g.drawRoundedRectangle(r.translated(0, 2), 16, 2);
         g.setColour(style::kFrame);
         g.drawRoundedRectangle(r, 16, 2);
-        g.setColour(kInk);
+        g.setColour(style::kInk);
         g.setFont(style::font(18.0f));
         g.drawText(f.title, r.withHeight(34).reduced(14, 0).translated(0, 2),
                    f.y > 670 ? juce::Justification::centredLeft : juce::Justification::centred);
@@ -425,7 +425,7 @@ void PanelView::paintButtons(juce::Graphics& g) {
         if (level > 0.01f) {
             g.setColour(style::kOrangeLight.withAlpha(0.3f * level));
             g.fillRoundedRectangle(lamp.expanded(3), 4);
-            g.setColour(juce::Colour(0xffff8a3c).withAlpha(0.3f + 0.7f * level));
+            g.setColour(style::kLedOn.withAlpha(0.3f + 0.7f * level));
             g.fillRoundedRectangle(lamp, 2);
         }
         g.setColour(style::kCream);
@@ -433,7 +433,7 @@ void PanelView::paintButtons(juce::Graphics& g) {
         g.drawFittedText(b.label, r.reduced(3, 2).toNearestInt().withTrimmedBottom(6), juce::Justification::centred, 2);
         for (const Legend& legend : kShiftLegends)
             if (legend.id == b.id) {
-                g.setColour(kOrange);
+                g.setColour(style::kOrange);
                 g.setFont(style::font(12.0f));
                 g.drawText(legend.text, juce::Rectangle<float>(r.getX() - 20, r.getBottom() + 5, r.getWidth() + 40, 14),
                            juce::Justification::centred);
@@ -442,12 +442,12 @@ void PanelView::paintButtons(juce::Graphics& g) {
         if (b.id >= 33 && b.id <= 40) {
             const int number = b.id - 32;
             const float y = number <= 4 ? r.getBottom() + 5 : r.getY() - 19;
-            g.setColour(kInk);
+            g.setColour(style::kInk);
             g.setFont(style::font(13.0f));
             g.drawText(juce::String(number), juce::Rectangle<float>(r.getX(), y, r.getWidth(), 14), juce::Justification::centred);
         }
         if (b.id == 61) {  // DOWN: the pair is labelled PAGE
-            g.setColour(kInk);
+            g.setColour(style::kInk);
             g.setFont(style::font(13.0f));
             g.drawText("PAGE", juce::Rectangle<float>(r.getX() - 10, r.getBottom() + 5, r.getWidth() + 20, 14), juce::Justification::centred);
         }
@@ -455,7 +455,7 @@ void PanelView::paintButtons(juce::Graphics& g) {
 }
 
 void PanelView::paintFooter(juce::Graphics& g) {
-    g.setColour(kInk);
+    g.setColour(style::kInk);
     g.setFont(style::font(52.0f));
     g.drawText("hydrasynth", juce::Rectangle<float>(52, 1016, 320, 62), juce::Justification::centredLeft);
     g.fillRect(380.0f, 1020.0f, 4.0f, 58.0f);
@@ -512,7 +512,7 @@ void PanelView::paintValueBubble(juce::Graphics& g) {
     const juce::Rectangle<float> r(k.x - 55, k.y - k.radius - 62, 110, 38);
     g.setColour(juce::Colour(0xff242528));
     g.fillRoundedRectangle(r, 8);
-    g.setColour(kOrange);
+    g.setColour(style::kOrange);
     g.drawRoundedRectangle(r, 8, 2);
     g.setColour(style::kCream);
     g.setFont(style::font(21.0f));
@@ -537,7 +537,7 @@ void PanelView::paintModuleLines(juce::Graphics& g) {
     };
 
     // Orange lines behind the envelope and LFO rows.
-    g.setColour(kOrange);
+    g.setColour(style::kOrange);
     for (const int id : {kEnv1, kLfo1}) {
         const float y = box(id).getCentreY();
         g.drawLine(box(id).getX() - 45, y, box(id == kEnv1 ? kEnv5 : kLfo5).getRight() + 35, y, 4.0f);
@@ -619,7 +619,7 @@ void paintArpLegends(juce::Graphics& g, const Knob& k) {
         g.setColour(style::kInkSoft);
         g.drawLine(juce::Line<float>(from, elbow), 1.2f);
         g.drawLine(juce::Line<float>(elbow, end), 1.2f);
-        g.setColour(kInk);
+        g.setColour(style::kInk);
         const juce::Rectangle<float> box = left ? juce::Rectangle<float>(end.x - 2 - 60, y - 7, 60, 14) : juce::Rectangle<float>(end.x + 2, y - 7, 60, 14);
         g.drawText(legend, box, left ? juce::Justification::centredRight : juce::Justification::centredLeft);
     }
@@ -650,7 +650,7 @@ void PanelView::paintKnobs(juce::Graphics& g) {
         } else {
             pointer(g, c, k.radius, value);
         }
-        g.setColour(kInk);
+        g.setColour(style::kInk);
         g.setFont(style::font(14.0f));
         const float dy = k.kind == Knob::Kind::Volume ? -k.radius - 32 : k.radius + (k.kind == Knob::Kind::Arp ? 18.0f : 30.0f);
         g.drawText(k.label, juce::Rectangle<float>(160, 16).withCentre(c.translated(0, dy)), juce::Justification::centred);
@@ -666,7 +666,7 @@ void PanelView::paintEncoders(juce::Graphics& g) {
             const float angle = juce::MathConstants<float>::pi * (-0.75f + 1.5f * static_cast<float>(l) / 14.0f);
             const bool lit = lights_->rings[static_cast<std::size_t>(e)][static_cast<std::size_t>(l)];
             const juce::Point<float> at = c.getPointOnCircumference(kEncoderRadius + 10, angle);
-            g.setColour(lit ? kOrange : style::kRingOff);
+            g.setColour(lit ? style::kOrange : style::kRingOff);
             const float size = lit ? 6.5f : 3.5f;
             g.fillEllipse(juce::Rectangle<float>(size, size).withCentre(at));
         }
@@ -676,10 +676,10 @@ void PanelView::paintEncoders(juce::Graphics& g) {
     const juce::Rectangle<float> ring = juce::Rectangle<float>(2 * (kDataRadius + 9), 2 * (kDataRadius + 9)).withCentre(c);
     const juce::Colour colour = ledColour(lights_->patchRing, style::kFrame);
     if (lights_->patchRing != 0) {  // a soft glow outside the ring
-        g.setColour(colour.withAlpha(0.3f));
+        g.setColour(colour.withAlpha(style::dark ? 0.12f : 0.3f));
         g.drawEllipse(ring.expanded(5), 7.0f);
     }
-    g.setColour(colour);
+    g.setColour(style::dark ? colour.withMultipliedBrightness(0.55f) : colour);
     g.drawEllipse(ring, 6.0f);
     const auto skirt = juce::Rectangle<float>(2 * kDataRadius, 2 * kDataRadius).withCentre(c);
     g.setGradientFill(juce::ColourGradient(style::kSkirtTop, c.x - 50, c.y - 60, style::kSkirtBottom, c.x + 40, c.y + 70, false));
@@ -712,7 +712,7 @@ void PanelView::paintPads(juce::Graphics& g) {
             const juce::Colour lit = ledColour(rgb, style::kPadOff);
             g.setColour(lit.withMultipliedSaturation(0.42f).withMultipliedBrightness(0.86f));
             g.fillRoundedRectangle(cap, 6);
-            g.setColour(held ? kOrange : style::kPadRim);
+            g.setColour(held ? style::kOrange : style::kPadRim);
             g.drawRoundedRectangle(cap, 6, held ? 3.0f : 1.5f);
             const char* legend = kPadLegends[row][column];
             if (*legend) {
@@ -720,12 +720,12 @@ void PanelView::paintPads(juce::Graphics& g) {
                 g.setFont(style::font(12.0f));
                 if (std::strcmp(legend, "KEY") == 0) {  // printed on an orange field
                     const juce::Rectangle<float> box = label.withSizeKeepingCentre(40, 15);
-                    g.setColour(kOrange);
+                    g.setColour(style::kOrange);
                     g.fillRoundedRectangle(box, 3);
                     g.setColour(juce::Colours::white);
                     g.drawText(legend, box, juce::Justification::centred);
                 } else {
-                    g.setColour(kInk);
+                    g.setColour(style::kInk);
                     g.drawText(legend, label, juce::Justification::centred);
                 }
             }
