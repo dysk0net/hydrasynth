@@ -112,6 +112,7 @@ void HydraEditor::showSetup() {
     menu.addItem(1, "Choose firmware (.dat)...");
     menu.addSubMenu("Latency (raise if it crackles)", latency);
     menu.addItem(5, "Startup bank (loads into A)...");
+    menu.addItem(6, "Reset patch library (reload startup bank)");
     menu.addItem(2, "Patch browser", true, browser_.isVisible());
     menu.addItem(4, "Dark theme", true, style::dark);
     menu.addSeparator();
@@ -123,6 +124,8 @@ void HydraEditor::showSetup() {
             safe->chooseFirmware();
         else if (result == 2)
             safe->showBrowser(!safe->browser_.isVisible(), true);
+        else if (result == 6)
+            safe->processor_.resetLibrary();
         else if (result == 5)
             safe->chooseStartupBank();
         else if (result == 4) {

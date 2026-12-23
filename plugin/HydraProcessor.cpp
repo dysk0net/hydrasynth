@@ -9,6 +9,44 @@
 namespace {
 constexpr int kStateVersion = 1;
 
+using FlashBlocks = std::vector<hydra::Machine::Config::FlashBlock>;
+
+// The patch memory as child nodes, gzip'd, the way the project state keeps it.
+void appendFlash(juce::ValueTree& parent, const FlashBlocks& flash) {
+    for (const auto& block : flash) {
+        juce::MemoryOutputStream compressed;
+        {
+            juce::GZIPCompressorOutputStream gzip(compressed, 9);
+            gzip.write(block.bytes.data(), block.bytes.size());
+        }
+        juce::ValueTree child("flash");
+        child.setProperty("offset", static_cast<juce::int64>(block.offset), nullptr);
+        child.setProperty("size", static_cast<juce::int64>(block.bytes.size()), nullptr);
+        child.setProperty("data", compressed.getMemoryBlock().toBase64Encoding(), nullptr);
+        parent.appendChild(child, nullptr);
+    }
+}
+
+FlashBlocks readFlash(const juce::ValueTree& parent) {
+    FlashBlocks flash;
+    for (const auto& child : parent) {
+        if (!child.hasType("flash"))
+            continue;
+        juce::MemoryBlock compressed;
+        if (!compressed.fromBase64Encoding(child.getProperty("data").toString()))
+            continue;
+        juce::MemoryInputStream input(compressed, false);
+        juce::GZIPDecompressorInputStream gzip(input);
+        hydra::Machine::Config::FlashBlock block;
+        block.offset = static_cast<std::uint32_t>(static_cast<juce::int64>(child.getProperty("offset")));
+        block.bytes.resize(static_cast<std::size_t>(static_cast<juce::int64>(child.getProperty("size"))));
+        if (gzip.read(block.bytes.data(), static_cast<int>(block.bytes.size())) != static_cast<int>(block.bytes.size()))
+            continue;
+        flash.push_back(std::move(block));
+    }
+    return flash;
+}
+
 juce::PropertiesFile::Options settingsOptions() {
     juce::PropertiesFile::Options options;
     options.applicationName = "hydrasynth";
@@ -62,6 +100,8 @@ HydraProcessor::HydraProcessor()
 
 HydraProcessor::~HydraProcessor() {
     stopTimer();
+    if (libraryFile().existsAsFile())  // keep edits made on the synth; never create it from a blank instance
+        saveLibrary();
     const std::lock_guard life(lifeMutex_);
     std::unique_ptr<hydra::Emulator> emulator;
     {
@@ -128,10 +168,52 @@ void HydraProcessor::setStartupBank(const juce::File& file) {
     settings_.saveIfNeeded();
 }
 
+// The patch library: the instrument's patch memory, kept in a file so that a new
+// instance starts with the same patches without uploading a bank again.
+juce::File HydraProcessor::libraryFile() const {
+    return settingsOptions().getDefaultFile().getSiblingFile("library.flash");
+}
+
+void HydraProcessor::saveLibrary() {
+    const std::lock_guard life(lifeMutex_);
+    if (!emulator_ || emulator_->state() != hydra::Emulator::State::Running || emulator_->uploading())
+        return;
+    const auto flash = emulator_->captureFlash();
+    if (flash.empty())
+        return;
+    juce::ValueTree tree("library");
+    appendFlash(tree, flash);
+    if (const auto xml = tree.createXml()) {
+        const juce::File file = libraryFile();
+        file.getParentDirectory().createDirectory();
+        const juce::TemporaryFile temporary(file);
+        if (xml->writeTo(temporary.getFile()))
+            temporary.overwriteTargetFileWithTemporary();
+    }
+}
+
+void HydraProcessor::resetLibrary() {
+    libraryFile().deleteFile();
+    restartEmulator({});
+}
+
 void HydraProcessor::timerCallback() {
+    if (librarySavePending_) {  // after patches were sent: save once they are in
+        const std::lock_guard life(lifeMutex_);
+        if (emulator_ && emulator_->state() == hydra::Emulator::State::Running && !emulator_->uploading()) {
+            if (++librarySaveWait_ >= 8) {  // 4 s: the firmware finishes storing the last patches
+                librarySavePending_ = false;
+                librarySaveWait_ = 0;
+                saveLibrary();
+            }
+        } else {
+            librarySaveWait_ = 0;
+        }
+    }
     // Waits for the instrument to run, then sends the startup bank to bank A.
     if (!startupPending_) {
-        stopTimer();
+        if (!librarySavePending_)
+            stopTimer();
         return;
     }
     const std::lock_guard life(lifeMutex_);
@@ -142,13 +224,16 @@ void HydraProcessor::timerCallback() {
     if (emulator_->state() != hydra::Emulator::State::Running || emulator_->uploading())
         return;
     startupPending_ = false;
-    stopTimer();
     if (const juce::File bank = startupBank(); bank != juce::File())
         loadBank(bank, 0);
 }
 
 void HydraProcessor::restartEmulator(std::vector<hydra::Machine::Config::FlashBlock> flash) {
     const std::lock_guard life(lifeMutex_);
+    if (flash.empty()) {  // a fresh instance starts from the saved patch library
+        if (const auto xml = juce::parseXML(libraryFile()))
+            flash = readFlash(juce::ValueTree::fromXml(*xml));
+    }
     pendingFlash_ = flash;
     startupPending_ = flash.empty() && startupBank() != juce::File();
     if (startupPending_)
@@ -351,18 +436,7 @@ void HydraProcessor::getStateInformation(juce::MemoryBlock& destData) {
         flash = emulator_->captureFlash();
     if (flash.empty())
         flash = pendingFlash_;
-    for (const auto& block : flash) {
-        juce::MemoryOutputStream compressed;
-        {
-            juce::GZIPCompressorOutputStream gzip(compressed, 9);
-            gzip.write(block.bytes.data(), block.bytes.size());
-        }
-        juce::ValueTree child("flash");
-        child.setProperty("offset", static_cast<juce::int64>(block.offset), nullptr);
-        child.setProperty("size", static_cast<juce::int64>(block.bytes.size()), nullptr);
-        child.setProperty("data", compressed.getMemoryBlock().toBase64Encoding(), nullptr);
-        state.appendChild(child, nullptr);
-    }
+    appendFlash(state, flash);
     if (const auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
 }
@@ -386,22 +460,7 @@ void HydraProcessor::setStateInformation(const void* data, int sizeInBytes) {
     restoringState_ = false;
     rememberedFirmware_ = state.getProperty("firmware").toString();
 
-    std::vector<hydra::Machine::Config::FlashBlock> flash;
-    for (const auto& child : state) {
-        if (!child.hasType("flash"))
-            continue;
-        juce::MemoryBlock compressed;
-        if (!compressed.fromBase64Encoding(child.getProperty("data").toString()))
-            continue;
-        juce::MemoryInputStream input(compressed, false);
-        juce::GZIPDecompressorInputStream gzip(input);
-        hydra::Machine::Config::FlashBlock block;
-        block.offset = static_cast<std::uint32_t>(static_cast<juce::int64>(child.getProperty("offset")));
-        block.bytes.resize(static_cast<std::size_t>(static_cast<juce::int64>(child.getProperty("size"))));
-        if (gzip.read(block.bytes.data(), static_cast<int>(block.bytes.size())) != static_cast<int>(block.bytes.size()))
-            continue;
-        flash.push_back(std::move(block));
-    }
+    FlashBlocks flash = readFlash(state);
     const std::lock_guard life(lifeMutex_);
     if (started_)
         restartEmulator(std::move(flash));
@@ -435,6 +494,8 @@ juce::String HydraProcessor::loadBank(const juce::File& file, int bank) {
     const std::lock_guard life(lifeMutex_);
     if (!emulator_ || !emulator_->uploadPatches(std::move(patches), bank))
         return "The instrument is not ready (still starting, or already receiving patches)";
+    librarySavePending_ = true;
+    startTimer(500);
     return {};
 }
 

@@ -58,6 +58,10 @@ public:
     bool browserVisible() const;
     // A bank loaded into bank A whenever a fresh instrument starts (one that has
     // no saved patches yet). By default Documents/hydrasynth/Hydrasynth_Single_Bank_SE.hydra.
+    // The patch memory is kept in a file, so a new instance has the same patches.
+    juce::File libraryFile() const;
+    void saveLibrary();
+    void resetLibrary();
     juce::File startupBank() const;
     void setStartupBank(const juce::File& file);
     // Dark or light look (a global setting).
@@ -88,6 +92,8 @@ private:
     void parameterValueChanged(int index, float newValue) override;
     void parameterGestureChanged(int, bool) override {}
     void timerCallback() override;
+    bool librarySavePending_ = false;
+    int librarySaveWait_ = 0;
     bool startupPending_ = false;
     void sendHostClock(hydra::Emulator& emulator, int frames);
     bool clockRunning_ = false;
