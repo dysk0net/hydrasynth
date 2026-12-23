@@ -44,6 +44,20 @@ HydraProcessor::HydraProcessor()
                                                 juce::NormalisableRange<float>(-24.0f, 24.0f, 0.1f), 0.0f,
                                                 juce::AudioParameterFloatAttributes().withLabel("dB"));
     addParameter(outputGain_);
+    panelBase_ = static_cast<int>(ccmap::kEntries.size()) + 1;
+    const char* const knobNames[] = {"Panel Cutoff", "Panel Resonance", "Panel Drive/Morph"};
+    for (std::size_t i = 0; i < panelKnobs_.size(); ++i) {
+        panelKnobs_[i] = new juce::AudioParameterFloat(juce::ParameterID{"panelKnob" + juce::String(i), 1}, knobNames[i], 0.0f, 1.0f, 0.5f);
+        addParameter(panelKnobs_[i]);
+        panelKnobs_[i]->addListener(this);
+    }
+    const char* const arpNames[] = {"Panel Arp Mode", "Panel Arp Octave", "Panel Arp Division", "Panel Arp Swing"};
+    for (std::size_t i = 0; i < panelArps_.size(); ++i) {
+        panelArps_[i] = new juce::AudioParameterInt(juce::ParameterID{"panelArp" + juce::String(i), 1}, arpNames[i], 0,
+                                                    hydra::FrontPanel::kArpPositions[i] - 1, 0);
+        addParameter(panelArps_[i]);
+        panelArps_[i]->addListener(this);
+    }
 }
 
 HydraProcessor::~HydraProcessor() {
@@ -230,6 +244,13 @@ void HydraProcessor::applyLatency() {
 }
 
 void HydraProcessor::parameterValueChanged(int index, float) {
+    if (!restoringState_) {
+        const int p = index - panelBase_;
+        if (p >= 0 && p < 3)
+            panelInput({hydra::Emulator::PanelInput::Kind::Knob, p, 0, panelKnobs_[static_cast<std::size_t>(p)]->get()});
+        else if (p >= 3 && p < 7)
+            panelInput({hydra::Emulator::PanelInput::Kind::ArpSwitch, p - 3, panelArps_[static_cast<std::size_t>(p - 3)]->get(), 0});
+    }
     if (!restoringState_ && index >= 0 && static_cast<std::size_t>(index) < ccDirty_.size())
         ccDirty_[static_cast<std::size_t>(index)] = true;
 }

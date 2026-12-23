@@ -226,7 +226,41 @@ void PanelView::followShiftKey() {
     repaint();
 }
 
+// The host parameter behind a panel knob.
+juce::AudioProcessorParameter* PanelView::knobParameter(int knob) {
+    const Knob& k = kKnobs[knob];
+    switch (k.kind) {
+    case Knob::Kind::Volume: return &processor_.outputGain();
+    case Knob::Kind::Arp: return &processor_.panelArp(k.index);
+    default: return &processor_.panelKnob(k.index);
+    }
+}
+
+// Picks up what the host did to the knobs (automation, a reset).
+void PanelView::followHost() {
+    bool changed = false;
+    for (int i = 0; i < hydra::FrontPanel::kKnobs; ++i) {
+        const float value = processor_.panelKnob(i).get();
+        if (value != knobValues_[static_cast<std::size_t>(i)]) {
+            knobValues_[static_cast<std::size_t>(i)] = value;
+            changed = true;
+        }
+    }
+    for (int i = 0; i < hydra::FrontPanel::kArpSwitches; ++i) {
+        const int position = processor_.panelArp(i).get();
+        if (position != arpPositions_[static_cast<std::size_t>(i)]) {
+            arpPositions_[static_cast<std::size_t>(i)] = position;
+            changed = true;
+        }
+    }
+    if (changed || processor_.outputGain().get() != shownGain_) {
+        shownGain_ = processor_.outputGain().get();
+        repaint();
+    }
+}
+
 void PanelView::timerCallback() {
+    followHost();
     followShiftKey();
     followFooter();
     if (!processor_.readPanel(*lights_, generation_))
@@ -759,18 +793,18 @@ void PanelView::setKnob(int index, float value) {
     value = juce::jlimit(0.0f, 1.0f, value);
     switch (k.kind) {
     case Knob::Kind::Volume: processor_.outputGain().setValueNotifyingHost(value); break;
-    case Knob::Kind::Arp: {
+    case Knob::Kind::Arp: {  // the host parameter forwards it to the instrument
         const int positions = hydra::FrontPanel::kArpPositions[static_cast<std::size_t>(k.index)];
         const int position = juce::roundToInt(value * static_cast<float>(positions - 1));
         if (position != arpPositions_[static_cast<std::size_t>(k.index)]) {
             arpPositions_[static_cast<std::size_t>(k.index)] = position;
-            processor_.panelInput({Input::Kind::ArpSwitch, k.index, position, 0});
+            processor_.panelArp(k.index).setValueNotifyingHost(processor_.panelArp(k.index).convertTo0to1(static_cast<float>(position)));
         }
         break;
     }
     case Knob::Kind::Analog:
         knobValues_[static_cast<std::size_t>(k.index)] = value;
-        processor_.panelInput({Input::Kind::Knob, k.index, 0, value});
+        processor_.panelKnob(k.index).setValueNotifyingHost(value);
         break;
     }
     repaint();
@@ -784,6 +818,11 @@ void PanelView::turn(const Target& target, int detents) {
     case Target::Kind::DataEncoder: processor_.panelInput({Input::Kind::DataEncoder, 0, detents, 0}); break;
     case Target::Kind::Knob: {
         const Knob& k = kKnobs[target.index];
+        struct Gesture {  // one gesture around a wheel step
+            juce::AudioProcessorParameter* p;
+            explicit Gesture(juce::AudioProcessorParameter* parameter) : p(parameter) { p->beginChangeGesture(); }
+            ~Gesture() { p->endChangeGesture(); }
+        } gesture(knobParameter(target.index));
         if (k.kind == Knob::Kind::Arp) {
             const int positions = hydra::FrontPanel::kArpPositions[static_cast<std::size_t>(k.index)];
             const int position = arpPositions_[static_cast<std::size_t>(k.index)] + detents;
@@ -865,6 +904,8 @@ void PanelView::mouseDown(const juce::MouseEvent& e) {
         break;
     case Target::Kind::Knob: {
         const Knob& k = kKnobs[active_.index];
+        knobParameter(active_.index)->beginChangeGesture();
+        gestureKnob_ = active_.index;
         dragValue_ = k.kind == Knob::Kind::Volume ? processor_.outputGain().convertTo0to1(processor_.outputGain().get())
                      : k.kind == Knob::Kind::Arp
                          ? static_cast<float>(arpPositions_[static_cast<std::size_t>(k.index)]) /
@@ -895,6 +936,10 @@ void PanelView::mouseDrag(const juce::MouseEvent& e) {
 }
 
 void PanelView::mouseUp(const juce::MouseEvent&) {
+    if (gestureKnob_ >= 0) {  // a knob drag ends here
+        knobParameter(gestureKnob_)->endChangeGesture();
+        gestureKnob_ = -1;
+    }
     switch (active_.kind) {
     case Target::Kind::Footer: {
         const int index = active_.index;

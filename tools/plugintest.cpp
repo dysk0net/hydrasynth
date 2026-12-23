@@ -119,6 +119,51 @@ void playNote(Host& host, juce::AudioBuffer<float>& take) {
     host.send(juce::MidiMessage::noteOff(1, 60));
     host.run(1.0, &take);
 }
+// Brightness of a take: the RMS of its first difference over the RMS of the signal.
+double brightness(const juce::AudioBuffer<float>& take) {
+    const float* x = take.getReadPointer(0);
+    double d = 0, e = 0;
+    for (int i = static_cast<int>(0.3 * kRate) + 1; i < static_cast<int>(1.0 * kRate); ++i) {
+        d += double(x[i] - x[i - 1]) * (x[i] - x[i - 1]);
+        e += double(x[i]) * x[i];
+    }
+    return std::sqrt(d / (e + 1e-12));
+}
+
+// Automation: the host moves the "Panel Cutoff" parameter, as a DAW's lane would.
+int automationTest(juce::AudioPluginFormatManager& formats, const char* path, const char* bank) {
+    auto plugin = load(formats, path);
+    if (!plugin)
+        return 1;
+    Host host(*plugin);
+    juce::AudioProcessorParameter* cutoff = nullptr;
+    for (auto* parameter : plugin->getParameters())
+        if (parameter->getName(64) == (std::getenv("HYDRA_AUTO_PARAM") ? std::getenv("HYDRA_AUTO_PARAM") : "Panel Cutoff"))
+            cutoff = parameter;
+    if (!cutoff) {
+        std::printf("no Panel Cutoff parameter\n");
+        return 1;
+    }
+    host.run(10.0);
+    const std::vector<hydra::Patch> patches = hydra::loadPatches(bank);
+    for (const auto& message : hydra::sysex::patchUpload(patches.at(std::getenv("HYDRA_AUTO_PATCH") ? std::atoi(std::getenv("HYDRA_AUTO_PATCH")) : 0).body, 0, 0, true)) {
+        host.send(juce::MidiMessage(message.data(), static_cast<int>(message.size())));
+        host.run(0.1);
+    }
+    host.run(0.5);
+    double result[2] = {};
+    const float positions[2] = {0.05f, 0.95f};
+    for (int i = 0; i < 2; ++i) {
+        cutoff->setValueNotifyingHost(positions[i]);
+        host.run(0.5);
+        juce::AudioBuffer<float> take(2, 0);
+        playNote(host, take);
+        result[i] = brightness(take);
+        std::printf("Panel Cutoff %.1f: brightness %.4f\n", positions[i], result[i]);
+    }
+    std::printf("%s\n", result[1] > 1.3 * result[0] ? "AUTOMATION OK: opening the cutoff brightens the sound" : "AUTOMATION: no clear change");
+    return result[1] > 1.3 * result[0] ? 0 : 1;
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -130,6 +175,8 @@ int main(int argc, char** argv) {
     juce::AudioPluginFormatManager formats;
     juce::addDefaultFormatsToManager(formats);
     const juce::String prefix(argv[3]);
+    if (argc > 4 && juce::String(argv[4]) == "automation")
+        return automationTest(formats, argv[1], argv[2]);
 
     juce::MemoryBlock state;
     {

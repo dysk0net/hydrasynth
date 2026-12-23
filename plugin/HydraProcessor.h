@@ -65,6 +65,11 @@ public:
     void setDarkTheme(bool dark);
     void setBrowserVisible(bool visible);
     juce::AudioParameterFloat& outputGain() { return *outputGain_; }
+    // The panel's own knobs as host parameters, so turning them on the panel can
+    // be recorded as automation and automation turns them (CUTOFF, RESONANCE,
+    // DRIVE/MORPH, and the four arpeggiator switches by position).
+    juce::AudioParameterFloat& panelKnob(int i) { return *panelKnobs_[static_cast<std::size_t>(i)]; }
+    juce::AudioParameterInt& panelArp(int i) { return *panelArps_[static_cast<std::size_t>(i)]; }
     // Sends the patches of a .hydra bank (or a single .patch) to a bank (0 = A
     // ... 4 = E) of the instrument over its MIDI input. Returns an error message,
     // or an empty string once the upload is under way (see statusText()).
@@ -101,6 +106,9 @@ private:
     std::array<juce::AudioParameterInt*, ccmap::kEntries.size()> ccParameters_{};
     std::array<std::atomic<bool>, ccmap::kEntries.size()> ccDirty_{};
     juce::AudioParameterFloat* outputGain_ = nullptr;
+    std::array<juce::AudioParameterFloat*, 3> panelKnobs_{};
+    std::array<juce::AudioParameterInt*, 4> panelArps_{};
+    int panelBase_ = 0;
     std::atomic<bool> restoringState_{false};
 
     // The audio thread only try-locks emulatorLock_, which is held just for swapping

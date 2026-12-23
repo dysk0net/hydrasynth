@@ -19,6 +19,8 @@ class HydraProcessor;
 // rings, the data encoder, the filter knobs, the arpeggiator switches and the
 // pads in their colours. Mouse and wheel operate the controls on the emulated
 // panel. Everything is laid out on a fixed canvas and scaled to the component.
+namespace juce { class AudioProcessorParameter; }
+
 class PanelView : public juce::Component, private juce::Timer {
 public:
     static constexpr float kCanvasWidth = 1960, kCanvasHeight = 1100;
@@ -91,6 +93,10 @@ private:
 
     // Mouse gesture state.
     Target active_;
+    juce::AudioProcessorParameter* knobParameter(int knob);
+    void followHost();
+    int gestureKnob_ = -1;
+    float shownGain_ = 0;
     float dragStartY_ = 0, dragValue_ = 0, dragAccumulator_ = 0;
     float wheelAccumulator_ = 0;
     bool shiftLatched_ = false, shiftForGesture_ = false;
