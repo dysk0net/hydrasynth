@@ -84,6 +84,9 @@ private:
     void parameterGestureChanged(int, bool) override {}
     void timerCallback() override;
     bool startupPending_ = false;
+    void sendHostClock(hydra::Emulator& emulator, int frames);
+    bool clockRunning_ = false;
+    double nextTick_ = 0.0;
 
     // Starts (or restarts) the emulator with the current firmware and `flash`.
     void restartEmulator(std::vector<hydra::Machine::Config::FlashBlock> flash);

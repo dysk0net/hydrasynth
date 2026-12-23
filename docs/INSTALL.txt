@@ -15,6 +15,7 @@ Bottom bar:  < >  previous / next patch      patch name  open the browser
              SAVE the synth's own SAVE button
              SETUP firmware, latency, status
 Controls:    drag knobs up/down or use the wheel. SHIFT latches on click.
+             Tempo: while the DAW plays, its tempo and Start/Stop drive the arpeggiator, LFOs and delay (the synth is set to Clock Sync: Auto).
              Right-click a button to hold it, then click another
              (e.g. right-click ENV 1, click FILTER 1 to add a mod route).
 

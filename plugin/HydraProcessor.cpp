@@ -25,7 +25,7 @@ juce::PropertiesFile::Options settingsOptions() {
 // System settings for a fresh instrument: program change reception on, so the
 // host's program changes select patches, and parameter reception by CC, for the
 // host's automation and the RANDOM button.
-std::map<std::pair<int, int>, std::int16_t> initialSystemSettings() { return {{{5, 1}, 2}, {{5, 7}, 1}}; }
+std::map<std::pair<int, int>, std::int16_t> initialSystemSettings() { return {{{5, 1}, 2}, {{5, 7}, 1}, {{3, 0}, 3}}; }
 }  // namespace
 
 HydraProcessor::HydraProcessor()
@@ -242,6 +242,7 @@ void HydraProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
         return;
     hydra::Emulator& emulator = *emulator_;
 
+    sendHostClock(emulator, buffer.getNumSamples());
     for (const auto metadata : midi) {
         const juce::MidiMessage message = metadata.getMessage();
         emulator.sendMidi(message.getRawData(), static_cast<std::size_t>(message.getRawDataSize()));
@@ -254,6 +255,41 @@ void HydraProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
 
     pullAudio(buffer, emulator);
     buffer.applyGain(juce::Decibels::decibelsToGain(outputGain_->get()));
+}
+
+// Follows the host transport: MIDI Start/Stop, and 24 clock ticks per beat at the
+// host's tempo. While the host is stopped no clock is sent, and the synth (set to
+// Auto) falls back to its own tempo.
+void HydraProcessor::sendHostClock(hydra::Emulator& emulator, int frames) {
+    const auto head = getPlayHead();
+    const auto position = head ? head->getPosition() : juce::Optional<juce::AudioPlayHead::PositionInfo>();
+    const bool playing = position && position->getIsPlaying() && position->getBpm() && position->getPpqPosition();
+    if (!playing) {
+        if (clockRunning_) {
+            const std::uint8_t stop = 0xFC;
+            emulator.sendMidi(&stop, 1);
+            clockRunning_ = false;
+        }
+        return;
+    }
+    const double bpm = *position->getBpm(), ppq = *position->getPpqPosition();
+    const double endPpq = ppq + frames * bpm / 60.0 / getSampleRate();
+    if (!clockRunning_) {
+        const std::uint8_t start = 0xFA;  // Start from the top, else Continue
+        const std::uint8_t cont = 0xFB;
+        emulator.sendMidi(ppq < 0.01 ? &start : &cont, 1);
+        clockRunning_ = true;
+        nextTick_ = std::ceil(ppq * 24.0);
+    }
+    if (std::abs(nextTick_ - ppq * 24.0) > 48.0)  // the host jumped
+        nextTick_ = std::ceil(ppq * 24.0);
+    while (nextTick_ < endPpq * 24.0) {
+        if (nextTick_ >= ppq * 24.0) {
+            const std::uint8_t tick = 0xF8;
+            emulator.sendMidi(&tick, 1);
+        }
+        nextTick_ += 1.0;
+    }
 }
 
 void HydraProcessor::pullAudio(juce::AudioBuffer<float>& buffer, hydra::Emulator& emulator) {

@@ -204,14 +204,16 @@ Machine::Machine(const FirmwarePack& firmware, const Config& config) {
     if (std::all_of(table, table + kSettingsTableBytes, [](std::uint8_t b) { return b == 0xFF; })) {
         for (std::size_t i = 0; i < kSettingsTableBytes; i += 2)
             table[static_cast<std::ptrdiff_t>(i) + 1] = 0x00;
-        for (const auto& [where, value] : config.systemSettings) {
-            const auto [page, entry] = where;
-            if (page < 0 || page >= kSettingsPages || entry < 0 || entry >= kSettingsEntries)
-                throw std::invalid_argument(std::format("no system setting {}.{}", page, entry));
-            const auto at = table + 2 * (page * kSettingsEntries + entry);
-            at[0] = static_cast<std::uint8_t>(value);
-            at[1] = static_cast<std::uint8_t>(static_cast<std::uint16_t>(value) >> 8);
-        }
+    }
+    // The requested settings always apply, so a saved flash from an older version
+    // picks up newly needed ones (e.g. the clock source).
+    for (const auto& [where, value] : config.systemSettings) {
+        const auto [page, entry] = where;
+        if (page < 0 || page >= kSettingsPages || entry < 0 || entry >= kSettingsEntries)
+            throw std::invalid_argument(std::format("no system setting {}.{}", page, entry));
+        const auto at = table + 2 * (page * kSettingsEntries + entry);
+        at[0] = static_cast<std::uint8_t>(value);
+        at[1] = static_cast<std::uint8_t>(static_cast<std::uint16_t>(value) >> 8);
     }
     auto norFlash = std::make_unique<NorFlash>(nor);
     nor_ = norFlash.get();
