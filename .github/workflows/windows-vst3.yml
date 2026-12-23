@@ -51,4 +51,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hydrasynth-windows
+          retention-days: 3
           path: out/
