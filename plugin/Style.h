@@ -9,7 +9,7 @@ inline const juce::Colour kDark(0xff2f3234), kDarker(0xff141517);
 
 // The surfaces and inks that change with the theme (light: warm brushed metal;
 // dark: charcoal metal). Set once with setDark(), before the panel is drawn.
-inline juce::Colour kOrange, kOrangeLight, kLedOn, kCream, kAmber, kFaceTop, kFaceBottom, kEdge, kFrame, kFrameLight, kInk, kInkSoft, kScale, kLine, kRingOff, kSkirtTop, kSkirtBottom,
+inline juce::Colour kOrange, kOrangeLight, kLedOn, kLedOff, kCream, kAmber, kFaceTop, kFaceBottom, kEdge, kFrame, kFrameLight, kInk, kInkSoft, kScale, kLine, kRingOff, kSkirtTop, kSkirtBottom,
     kKnurl, kBezelTop, kBezelBottom, kPadOff, kPadRim, kBadge, kKnobRim, kBrowserBack;
 inline bool dark = false;
 inline void setDark(bool on) {
@@ -23,8 +23,8 @@ inline void setDark(bool on) {
         kBezelTop = juce::Colour(0xff55585d); kBezelBottom = juce::Colour(0xff2a2b2e); kPadOff = juce::Colour(0xff1f2022);
         kPadRim = juce::Colour(0xff0b0b0c); kBadge = juce::Colour(0xff121315); kKnobRim = juce::Colour(0xff5d6066);
         kBrowserBack = juce::Colour(0xff222427);
-        kOrange = juce::Colour(0xffff6a26); kOrangeLight = juce::Colour(0xffffa352); kLedOn = juce::Colour(0xffffa04a);
-        kCream = juce::Colour(0xfffbf8f0); kAmber = juce::Colour(0xfff6b04c);
+        kOrange = juce::Colour(0xff17d3e6); kOrangeLight = juce::Colour(0xff6ff0ff); kLedOn = juce::Colour(0xff4fe6f5); kLedOff = juce::Colour(0xff0f2a2e);
+        kCream = juce::Colour(0xfffbf8f0); kAmber = juce::Colour(0xff5fe3f2);
     } else {
         kFaceTop = juce::Colour(0xffdedacf); kFaceBottom = juce::Colour(0xffcdc7b9); kEdge = juce::Colour(0xff6f6a5e);
         kFrame = juce::Colour(0xff8e8a80); kFrameLight = juce::Colours::white.withAlpha(0.55f);
@@ -34,7 +34,7 @@ inline void setDark(bool on) {
         kBezelTop = juce::Colour(0xffe9e7e2); kBezelBottom = juce::Colour(0xff97969a); kPadOff = juce::Colour(0xff35363a);
         kPadRim = juce::Colour(0xff2a2b2e); kBadge = juce::Colour(0xff26272b); kKnobRim = juce::Colour(0xff111214);
         kBrowserBack = juce::Colour(0xffcdc7b9);
-        kOrange = juce::Colour(0xffc8501e); kOrangeLight = juce::Colour(0xffe77a35); kLedOn = juce::Colour(0xffff8a3c);
+        kOrange = juce::Colour(0xffc8501e); kOrangeLight = juce::Colour(0xffe77a35); kLedOn = juce::Colour(0xffff8a3c); kLedOff = juce::Colour(0xff3a1c14);
         kCream = juce::Colour(0xffe9e5da); kAmber = juce::Colour(0xffe8a23c);
     }
 }
@@ -60,17 +60,19 @@ inline void key(juce::Graphics& g, juce::Rectangle<float> r, bool held, float co
 
 class LookAndFeel : public juce::LookAndFeel_V4 {
 public:
-    LookAndFeel() {
+    LookAndFeel() { refresh(); }
+    // Takes the current theme's accent.
+    void refresh() {
         setColour(juce::PopupMenu::backgroundColourId, kDark);
         setColour(juce::PopupMenu::textColourId, kCream);
         setColour(juce::PopupMenu::highlightedBackgroundColourId, kOrange);
-        setColour(juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
+        setColour(juce::PopupMenu::highlightedTextColourId, dark ? kDarker : juce::Colours::white);
         setColour(juce::AlertWindow::backgroundColourId, kDark);
         setColour(juce::AlertWindow::textColourId, kCream);
         setColour(juce::TextButton::buttonColourId, juce::Colour(0xff3d4043));
         setColour(juce::TextButton::buttonOnColourId, kOrange);
         setColour(juce::TextButton::textColourOffId, kCream);
-        setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        setColour(juce::TextButton::textColourOnId, dark ? kDarker : juce::Colours::white);
         setColour(juce::ScrollBar::thumbColourId, juce::Colour(0xff77736a));
     }
 };

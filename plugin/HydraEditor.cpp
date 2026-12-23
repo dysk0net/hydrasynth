@@ -128,6 +128,7 @@ void HydraEditor::showSetup() {
         else if (result == 4) {
             safe->processor_.setDarkTheme(!style::dark);
             style::setDark(!style::dark);
+            safe->lookAndFeel_.refresh();
             safe->panel_.refreshTheme();
             safe->browser_.repaint();
             safe->repaint();

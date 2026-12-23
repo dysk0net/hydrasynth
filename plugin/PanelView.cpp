@@ -453,7 +453,7 @@ void PanelView::paintButtons(juce::Graphics& g) {
         const float level = b.led >= 0 ? lights_->buttons[static_cast<std::size_t>(b.led)] : 0.0f;
         const juce::Rectangle<float> lamp = r.reduced(7, 4).removeFromBottom(4);
         if (b.led >= 0) {
-            g.setColour(juce::Colour(0xff3a1c14));
+            g.setColour(style::kLedOff);
             g.fillRoundedRectangle(lamp, 2);
         }
         if (level > 0.01f) {
@@ -756,7 +756,7 @@ void PanelView::paintPads(juce::Graphics& g) {
                     const juce::Rectangle<float> box = label.withSizeKeepingCentre(40, 15);
                     g.setColour(style::kOrange);
                     g.fillRoundedRectangle(box, 3);
-                    g.setColour(juce::Colours::white);
+                    g.setColour(style::dark ? style::kDarker : juce::Colours::white);
                     g.drawText(legend, box, juce::Justification::centred);
                 } else {
                     g.setColour(style::kInk);

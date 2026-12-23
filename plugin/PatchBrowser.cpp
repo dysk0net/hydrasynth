@@ -4,7 +4,7 @@
 #include "Style.h"
 
 namespace {
-const juce::Colour kBackground(0xff2b2e30), kRow(0xff303335), kRowSelected(0xffc8501e), kText(0xffe9e5da), kDim(0xff77756e);
+const juce::Colour kBackground(0xff2b2e30), kRow(0xff303335), kText(0xffe9e5da), kDim(0xff77756e);
 }  // namespace
 
 PatchBrowser::PatchBrowser(HydraProcessor& processor) : processor_(processor) {
@@ -19,7 +19,7 @@ PatchBrowser::PatchBrowser(HydraProcessor& processor) : processor_(processor) {
         button.setRadioGroupId(1);
         button.setConnectedEdges((b > 0 ? juce::Button::ConnectedOnLeft : 0) |
                                  (b < Patches::kBanks - 1 ? juce::Button::ConnectedOnRight : 0));
-        button.setColour(juce::TextButton::buttonOnColourId, kRowSelected);
+        button.setColour(juce::TextButton::buttonOnColourId, style::kOrange);
         button.onClick = [this, b] { showBank(b); };
         addAndMakeVisible(button);
     }
@@ -65,9 +65,9 @@ juce::String PatchBrowser::slotName(int bank, int slot) {
 
 void PatchBrowser::paintListBoxItem(int row, juce::Graphics& g, int width, int height, bool selected) {
     const std::string& name = patches_.names[static_cast<std::size_t>(bank_ * Patches::kSlots + row)];
-    g.fillAll(selected ? kRowSelected : (row % 2 ? kRow : kBackground));
+    g.fillAll(selected ? style::kOrange : (row % 2 ? kRow : kBackground));
     g.setFont(juce::FontOptions(14.0f));
-    g.setColour(name.empty() ? kDim : kText);
+    g.setColour(selected && style::dark ? style::kDarker : (name.empty() ? kDim : kText));
     g.drawText(slotName(bank_, row), 8, 0, 44, height, juce::Justification::centredLeft);
     g.drawText(name.empty() ? juce::String("(empty)") : juce::String(name), 54, 0, width - 60, height,
                juce::Justification::centredLeft, true);
